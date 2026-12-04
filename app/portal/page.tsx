@@ -12,7 +12,7 @@ export default function PortalRouter() {
     if (!session) return router.replace("/login");
     await supabase.rpc("claim_initial_platform_admin");
     const { data: admin } = await supabase.from("platform_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();
-    if (admin) return router.replace("/");
+    if (admin) return router.replace("/programfiles");
     const { data: memberships, error } = await supabase.from("tenant_members").select("tenant_id,role,active").eq("user_id",session.user.id).eq("active",true).limit(1);
     if (error || !memberships?.length) { setMessage("Tu usuario no tiene una empresa asignada. Contactá al administrador de ProgramFiles."); return; }
     const { data: tenant } = await supabase.from("tenants").select("slug").eq("id",memberships[0].tenant_id).maybeSingle();
