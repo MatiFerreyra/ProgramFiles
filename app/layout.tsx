@@ -1,8 +1,9 @@
 import "./globals.css";
+import "../components/MarketingLanding.css";
 
 export const metadata = {
-  title: "ProgramFiles | Gestión empresarial",
-  description: "Plataforma SaaS multiempresa de gestión para comercios y servicios.",
+  title: "ProgramFiles | Sistema de gestión para empresas",
+  description: "Clientes, ventas, inventario, cobros, agenda y web en una sola plataforma.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
