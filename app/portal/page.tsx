@@ -10,7 +10,9 @@ export default function PortalRouter() {
   useEffect(() => { (async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return router.replace("/login");
-    await supabase.rpc("claim_initial_platform_admin");
+    const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
+    if (profileError) { setMessage("No se pudo comprobar tu acceso. Intentá nuevamente o contactá a soporte."); return; }
+    if (profile?.role === "admin") return router.replace("/programfiles");
     const { data: admin } = await supabase.from("platform_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();
     if (admin) return router.replace("/programfiles");
     const { data: memberships, error } = await supabase.from("tenant_members").select("tenant_id,role,active").eq("user_id",session.user.id).eq("active",true).limit(1);
