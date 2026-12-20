@@ -7,6 +7,7 @@ import { supabase } from "../../../lib/supabase";
 import { getTenantSettings } from "../../../lib/settings";
 import { ModuleKey, TenantMember, TenantRole, TenantSettings } from "../../../lib/types";
 import { hasPermission, moduleManagePermission, moduleViewPermission, roleLabels } from "../../../lib/permissions";
+import EcommerceModule from "./components/EcommerceModule";
 import InventoryModule from "./components/InventoryModule";
 import GenericCrud from "./components/GenericCrud";
 import TenantUsersModule from "./components/TenantUsersModule";
@@ -24,7 +25,7 @@ export default function TenantDashboard(){
 
 export function TenantPortal({slug:subdomain}:{slug:string}){
  const router=useRouter();
- const [tenant,setTenant]=useState<any>(null); const [settings,setSettings]=useState<TenantSettings|null>(null); const [member,setMember]=useState<TenantMember|null>(null); const [platformAdmin,setPlatformAdmin]=useState(false);
+ const [companyMode,setCompanyMode]=useState(false); const [shopSlug,setShopSlug]=useState(subdomain); const [tenant,setTenant]=useState<any>(null); const [settings,setSettings]=useState<TenantSettings|null>(null); const [member,setMember]=useState<TenantMember|null>(null); const [platformAdmin,setPlatformAdmin]=useState(false);
  const [active,setActive]=useState<ModuleKey>("dashboard"); const [menu,setMenu]=useState(false); const [loading,setLoading]=useState(true); const [sessionEmail,setSessionEmail]=useState(""); const [error,setError]=useState("");
 
  useEffect(()=>{(async()=>{
@@ -32,6 +33,19 @@ export function TenantPortal({slug:subdomain}:{slug:string}){
    const {data:{session}}=await supabase.auth.getSession();
    if(!session){router.replace(`/login?next=${encodeURIComponent(`/tenant/${subdomain}`)}`);return}
    setSessionEmail(session.user.email||"");
+   setCompanyMode(false);
+   const shopQuery=supabase.from("company_shop_settings").select("tenant_id,slug");
+   const {data:shop}=await (/^[0-9a-f-]{36}$/i.test(subdomain)?shopQuery.eq("tenant_id",subdomain):shopQuery.eq("slug",subdomain)).maybeSingle();
+   if(shop){
+     const [{data:c},{data:profile},{data:mods}]=await Promise.all([supabase.from("companies").select("id,name,primary_color,secondary_color,status,logo_url").eq("id",shop.tenant_id).maybeSingle(),supabase.from("profiles").select("role").eq("id",session.user.id).maybeSingle(),supabase.from("company_modules").select("module_key,enabled").eq("company_id",shop.tenant_id)]);
+     if(!c||!profile){setError("No tenés acceso a esta empresa.");setLoading(false);return}
+     const enabled=(k:string)=>Boolean(mods?.find(m=>m.module_key===k&&m.enabled));
+     setTenant(c);setShopSlug(shop.slug);setCompanyMode(true);setPlatformAdmin(profile.role==="admin");
+     setMember({tenant_id:c.id,user_id:session.user.id,role:"owner",permissions:{},active:true} as TenantMember);
+     setSettings({tenant_id:c.id,logo_url:c.logo_url,primary_color:c.primary_color,sidebar_color:c.secondary_color,status:c.status==="active"?"active":"suspended",modules:{dashboard:true,inventory:enabled("inventory"),ecommerce:enabled("ecommerce"),suppliers:enabled("suppliers"),customers:false,sales:false,quotes:false,cash:false,schedule:false,employees:false,reports:false}});
+     setLoading(false);return;
+   }
+   setShopSlug(subdomain);
    const {data:admin}=await supabase.from("platform_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();
    const isAdmin=Boolean(admin);setPlatformAdmin(isAdmin);
    const {data,error:tenantError}=await supabase.from("tenants").select("*").eq("slug",subdomain).maybeSingle();
@@ -63,19 +77,19 @@ export function TenantPortal({slug:subdomain}:{slug:string}){
    <div className="border-t border-white/10 p-4"><div className="rounded-2xl bg-white/5 p-4"><div className="truncate text-xs font-bold">{settings.owner_name||sessionEmail||"Administrador"}</div><div className="mt-1 truncate text-[10px] text-slate-500">{sessionEmail}</div><button onClick={logout} className="mt-3 flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-red-300"><LogOut size={14}/> Cerrar sesión</button></div></div>
   </aside>
   {menu&&<button onClick={()=>setMenu(false)} className="fixed inset-0 z-30 bg-slate-950/50 lg:hidden"/>}
-  <main className="min-w-0 flex-1"><header className="sticky top-0 z-20 flex h-18 items-center justify-between border-b border-slate-200 bg-white/90 px-5 backdrop-blur md:px-8"><div className="flex items-center gap-3"><button onClick={()=>setMenu(true)} className="rounded-xl border border-slate-200 p-2 lg:hidden"><Menu size={19}/></button><div><div className="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">{tenant.name}</div><div className="font-black text-slate-900">{nav.find(x=>x.key===active)?.label}</div></div></div><div className="flex items-center gap-3"><span className="hidden text-xs font-semibold text-slate-500 sm:block">{displayRole}</span><div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">{(settings.owner_name||sessionEmail||tenant.name).slice(0,1).toUpperCase()}</div></div></header><div className="p-5 md:p-8"><div className="mx-auto max-w-7xl">{renderModule(active,tenant.id,accent,tenant.name,settings,role,overrides,platformAdmin,subdomain,()=>setActive("inventory"))}</div></div></main>
+  <main className="min-w-0 flex-1"><header className="sticky top-0 z-20 flex h-18 items-center justify-between border-b border-slate-200 bg-white/90 px-5 backdrop-blur md:px-8"><div className="flex items-center gap-3"><button onClick={()=>setMenu(true)} className="rounded-xl border border-slate-200 p-2 lg:hidden"><Menu size={19}/></button><div><div className="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">{tenant.name}</div><div className="font-black text-slate-900">{nav.find(x=>x.key===active)?.label}</div></div></div><div className="flex items-center gap-3"><span className="hidden text-xs font-semibold text-slate-500 sm:block">{displayRole}</span><div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">{(settings.owner_name||sessionEmail||tenant.name).slice(0,1).toUpperCase()}</div></div></header><div className="p-5 md:p-8"><div className="mx-auto max-w-7xl">{renderModule(active,tenant.id,accent,tenant.name,settings,role,overrides,platformAdmin,shopSlug,()=>setActive("inventory"),companyMode)}</div></div></main>
  </div>
 }
 
-function renderModule(active:ModuleKey,tenantId:string,accent:string,name:string,settings:TenantSettings,role:TenantRole|null,overrides:any,platformAdmin:boolean,slug:string,openInventory:()=>void){
+function renderModule(active:ModuleKey,tenantId:string,accent:string,name:string,settings:TenantSettings,role:TenantRole|null,overrides:any,platformAdmin:boolean,slug:string,openInventory:()=>void,companyMode:boolean){
  const manage=moduleManagePermission[active]; const canWrite=!manage||hasPermission(role,overrides,manage,platformAdmin);
  if(active==="inventory")return <InventoryModule tenantId={tenantId} accent={accent} canWrite={canWrite} canDelete={canWrite} ecommerce={settings.modules.ecommerce}/>;
- if(active==="ecommerce")return <section className="space-y-6"><div><h2 className="text-2xl font-black">Tienda online</h2><p className="mt-2 text-sm text-slate-500">El catálogo utiliza los mismos productos, precios y cantidades del inventario de esta empresa.</p></div><div className="rounded-2xl border bg-white p-6"><h3 className="font-black">Vidriera de {name}</h3><p className="my-3 text-sm text-slate-500">Activá la visibilidad web desde Inventario. El carrito es una vista de prueba sin pagos ni pedidos reales.</p><div className="flex flex-wrap gap-3"><a href={"/shop/"+encodeURIComponent(slug)} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white">Ver tienda</a>{settings.modules.inventory&&<button onClick={openInventory} className="rounded-xl border px-4 py-3 text-sm font-bold">Gestionar inventario</button>}</div></div></section>;
+ if(active==="ecommerce"||(companyMode&&active==="dashboard"&&settings.modules.ecommerce))return <EcommerceModule tenantId={tenantId} slug={slug} name={name} companyMode={companyMode} openInventory={settings.modules.inventory?openInventory:undefined} canWrite={canWrite} canSettings={hasPermission(role,overrides,"manage_settings",platformAdmin)} canViewSales={hasPermission(role,overrides,"view_sales",platformAdmin)} canSales={hasPermission(role,overrides,"manage_sales",platformAdmin)}/>;
  if(active==="customers")return <GenericCrud tenantId={tenantId} table="customers" title="Clientes" description="Contactos, teléfonos y seguimiento comercial." accent={accent} canWrite={canWrite} canDelete={canWrite} fields={[{key:"name",label:"Nombre"},{key:"email",label:"Email",type:"email"},{key:"phone",label:"Teléfono"}]}/>;
  if(active==="quotes")return <GenericCrud tenantId={tenantId} table="quotes" title="Presupuestos" description="Cotizaciones y propuestas para tus clientes." accent={accent} canWrite={canWrite} canDelete={canWrite} fields={[{key:"customer_name",label:"Cliente"},{key:"description",label:"Descripción"},{key:"total",label:"Total",type:"number"}]}/>;
  if(active==="cash")return <GenericCrud tenantId={tenantId} table="cash_movements" title="Caja" description="Ingresos y egresos de la empresa." accent={accent} canWrite={canWrite} canDelete={canWrite} fields={[{key:"concept",label:"Concepto"},{key:"type",label:"Tipo"},{key:"amount",label:"Importe",type:"number"}]}/>;
  if(active==="schedule")return <GenericCrud tenantId={tenantId} table="appointments" title="Agenda / Turnos" description="Organizá reservas y turnos." accent={accent} canWrite={canWrite} canDelete={canWrite} fields={[{key:"customer_name",label:"Cliente"},{key:"scheduled_at",label:"Fecha y hora",type:"datetime-local"},{key:"notes",label:"Detalle"}]}/>;
- if(active==="suppliers")return <GenericCrud tenantId={tenantId} table="suppliers" title="Proveedores" description="Contactos y proveedores habituales." accent={accent} canWrite={canWrite} canDelete={canWrite} fields={[{key:"name",label:"Nombre"},{key:"email",label:"Email",type:"email"},{key:"phone",label:"Teléfono"}]}/>;
+ if(active==="suppliers")return <GenericCrud tenantId={tenantId} table="suppliers" title="Proveedores" description="Contactos y proveedores habituales." accent={accent} canWrite={canWrite} canDelete={canWrite} fields={[{key:"name",label:"Nombre"},{key:"email",label:"Email",type:"email"},{key:"phone",label:"Teléfono"},{key:"notes",label:"Notas"}]}/>;
  if(active==="employees")return <TenantUsersModule tenantId={tenantId} accent={accent}/>;
  if(active==="sales")return <GenericCrud tenantId={tenantId} table="sales" title="Ventas" description="Registrá operaciones de venta." accent={accent} canWrite={canWrite} canDelete={canWrite} fields={[{key:"customer_name",label:"Cliente"},{key:"description",label:"Detalle"},{key:"total",label:"Total",type:"number"}]}/>;
  if(active==="reports")return <Reports tenantId={tenantId} accent={accent}/>;
