@@ -4,7 +4,7 @@ export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
   const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "programfiles.com.ar").toLowerCase();
   const pathname = request.nextUrl.pathname;
-  const systemPath = pathname.startsWith("/login") || pathname.startsWith("/portal") || pathname.startsWith("/tenant/") || pathname.startsWith("/domain/");
+  const systemPath = pathname.startsWith("/login") || pathname.startsWith("/portal") || pathname.startsWith("/tenant/") || pathname.startsWith("/domain/") || pathname.startsWith("/shop/");
   if (systemPath) return NextResponse.next();
 
   let subdomain = "";

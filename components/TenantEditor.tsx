@@ -10,7 +10,7 @@ import { fallbackSettings, saveTenantSettings, uploadTenantLogo } from "../lib/s
 const moduleMeta: Record<ModuleKey,[string,string]> = {
   dashboard:["Dashboard","Resumen general"], customers:["Clientes","Contactos y seguimiento"], inventory:["Inventario","Productos, precios y stock"],
   sales:["Ventas / POS","Operaciones de venta"], quotes:["Presupuestos","Cotizaciones"], cash:["Caja","Ingresos, egresos y cierres"],
-  schedule:["Agenda / Turnos","Reservas y turnos"], suppliers:["Proveedores","Compras y proveedores"], employees:["Usuarios y roles","Accesos del equipo"], reports:["Reportes","Indicadores y estadísticas"],
+  schedule:["Agenda / Turnos","Reservas y turnos"], suppliers:["Proveedores","Compras y proveedores"], employees:["Usuarios y roles","Accesos del equipo"], reports:["Reportes","Indicadores y estadísticas"], ecommerce:["Tienda online","Vidriera conectada al inventario único"],
 };
 
 type Props = {

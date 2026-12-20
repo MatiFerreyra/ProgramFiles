@@ -26,12 +26,12 @@ export function hasPermission(role: TenantRole | null | undefined, overrides: Pa
 
 export const moduleViewPermission: Partial<Record<ModuleKey, PermissionKey>> = {
   customers: "view_customers", inventory: "view_inventory", sales: "view_sales", quotes: "view_quotes",
-  cash: "view_cash", schedule: "view_schedule", suppliers: "view_suppliers", employees: "manage_users", reports: "view_reports",
+  cash: "view_cash", schedule: "view_schedule", suppliers: "view_suppliers", employees: "manage_users", reports: "view_reports", ecommerce: "view_inventory",
 };
 
 export const moduleManagePermission: Partial<Record<ModuleKey, PermissionKey>> = {
   customers: "manage_customers", inventory: "manage_inventory", sales: "manage_sales", quotes: "manage_quotes",
-  cash: "manage_cash", schedule: "manage_schedule", suppliers: "manage_suppliers", employees: "manage_users",
+  cash: "manage_cash", schedule: "manage_schedule", suppliers: "manage_suppliers", employees: "manage_users", ecommerce: "manage_inventory",
 };
 
 export const roleLabels: Record<TenantRole, string> = {

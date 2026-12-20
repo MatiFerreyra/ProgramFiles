@@ -14,7 +14,7 @@ import { supabase } from "../../lib/supabase";
 import { ModuleKey, Subscription, Tenant, TenantSettings } from "../../lib/types";
 import { fallbackSettings, getTenantSettings } from "../../lib/settings";
 
-const moduleMeta:Record<ModuleKey,[string,string]>={dashboard:["Dashboard","Resumen general de la empresa"],customers:["Clientes","ABM y seguimiento de clientes"],inventory:["Inventario","Productos, precios y stock"],sales:["Ventas / POS","Operaciones de venta"],quotes:["Presupuestos","Cotizaciones a clientes"],cash:["Caja","Ingresos, egresos y cierres"],schedule:["Agenda / Turnos","Reservas y turnos"],suppliers:["Proveedores","Compras y proveedores"],employees:["Usuarios y roles","Accesos y permisos del equipo"],reports:["Reportes","Indicadores y estadísticas"]};
+const moduleMeta:Record<ModuleKey,[string,string]>={dashboard:["Dashboard","Resumen general de la empresa"],customers:["Clientes","ABM y seguimiento de clientes"],inventory:["Inventario","Productos, precios y stock"],sales:["Ventas / POS","Operaciones de venta"],quotes:["Presupuestos","Cotizaciones a clientes"],cash:["Caja","Ingresos, egresos y cierres"],schedule:["Agenda / Turnos","Reservas y turnos"],suppliers:["Proveedores","Compras y proveedores"],employees:["Usuarios y roles","Accesos y permisos del equipo"],reports:["Reportes","Indicadores y estadísticas"],ecommerce:["Tienda online","Catálogo conectado al inventario"]};
 
 export default function CEODashboard(){
  const router=useRouter();const [session,setSession]=useState<any>(null);const [loading,setLoading]=useState(true);const [active,setActive]=useState<AdminTab>("dashboard");const [isAdmin,setIsAdmin]=useState(false);

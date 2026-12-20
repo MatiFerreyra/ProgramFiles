@@ -8,7 +8,8 @@ export type ModuleKey =
   | "schedule"
   | "suppliers"
   | "employees"
-  | "reports";
+  | "reports"
+  | "ecommerce";
 
 export type TenantStatus = "active" | "suspended" | "archived";
 export type TenantRole = "owner" | "admin" | "manager" | "sales" | "cashier" | "inventory" | "reception" | "viewer";
@@ -88,4 +89,5 @@ export const defaultModules: Record<ModuleKey, boolean> = {
   suppliers: false,
   employees: false,
   reports: true,
+  ecommerce: false,
 };
